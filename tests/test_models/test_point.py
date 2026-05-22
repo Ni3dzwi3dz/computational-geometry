@@ -156,44 +156,140 @@ class TestPointRepr:
 
 
 class TestPointDistanceTo:
-    def test_distance_to_self_is_zero(self) -> None:
-        point = Point((1.0, 2.0, 3.0))
+    @pytest.mark.parametrize(
+        'coordinates',
+        [
+            (1.0,),
+            (1.0, 2.0),
+            (1.0, 2.0, 3.0),
+            (1.0, 2.0, 3.0, 4.0),
+        ],
+        ids=['1d', '2d', '3d', '4d'],
+    )
+    def test_distance_to_self_is_zero(self, coordinates: tuple[float, ...]) -> None:
+        point = Point(coordinates)
 
         assert point.distance_to(point) == 0.0
 
-    def test_distance_to_equal_point_is_zero(self) -> None:
-        first = Point((1.0, 2.0))
-        second = Point((1.0, 2.0))
+    @pytest.mark.parametrize(
+        'coordinates',
+        [
+            (1.0,),
+            (1.0, 2.0),
+            (1.0, 2.0, 3.0),
+            (1.0, 2.0, 3.0, 4.0),
+        ],
+        ids=['1d', '2d', '3d', '4d'],
+    )
+    def test_distance_to_equal_point_is_zero(
+        self,
+        coordinates: tuple[float, ...],
+    ) -> None:
+        first = Point(coordinates)
+        second = Point(coordinates)
 
         assert first.distance_to(second) == 0.0
 
-    def test_distance_in_two_dimensions(self) -> None:
-        origin = Point((0.0, 0.0))
-        point = Point((3.0, 4.0))
+    @pytest.mark.parametrize(
+        ('first_coordinates', 'second_coordinates', 'expected_distance'),
+        [
+            ((2.0,), (5.0,), 3.0),
+            ((0.0, 0.0), (3.0, 4.0), 5.0),
+            ((0.0, 0.0, 0.0), (1.0, 2.0, 2.0), 3.0),
+            ((0.0, 0.0, 0.0, 0.0), (2.0, 0.0, 0.0, 0.0), 2.0),
+        ],
+        ids=['1d', '2d', '3d', '4d'],
+    )
+    def test_distance_with_equal_dimensions(
+        self,
+        first_coordinates: tuple[float, ...],
+        second_coordinates: tuple[float, ...],
+        expected_distance: float,
+    ) -> None:
+        first = Point(first_coordinates)
+        second = Point(second_coordinates)
 
-        assert origin.distance_to(point) == 5.0
+        assert first.distance_to(second) == expected_distance
 
-    def test_distance_in_one_dimension(self) -> None:
-        first = Point((2.0,))
-        second = Point((5.0,))
+    @pytest.mark.parametrize(
+        ('first_coordinates', 'second_coordinates', 'expected_distance'),
+        [
+            ((2.0,), (2.0, 3.0), 3.0),
+            ((3.0, 4.0), (3.0, 4.0, 12.0), 12.0),
+            ((1.0, 2.0, 3.0), (1.0, 2.0), 3.0),
+            ((1.0, 2.0), (1.0, 2.0, 3.0, 4.0), 5.0),
+            ((5.0,), (5.0, 0.0, 0.0), 0.0),
+        ],
+        ids=[
+            '1d_to_2d',
+            '2d_to_3d',
+            '3d_to_2d',
+            '2d_to_4d',
+            '1d_to_3d_shared_prefix',
+        ],
+    )
+    def test_distance_with_different_dimensions(
+        self,
+        first_coordinates: tuple[float, ...],
+        second_coordinates: tuple[float, ...],
+        expected_distance: float,
+    ) -> None:
+        first = Point(first_coordinates)
+        second = Point(second_coordinates)
 
-        assert first.distance_to(second) == 3.0
+        assert first.distance_to(second) == expected_distance
+        assert second.distance_to(first) == expected_distance
 
-    def test_distance_is_symmetric(self) -> None:
-        first = Point((1.0, 2.0))
-        second = Point((4.0, 6.0))
+    @pytest.mark.parametrize(
+        ('first_coordinates', 'second_coordinates'),
+        [
+            ((1.0, 2.0), (4.0, 6.0)),
+            ((2.0,), (7.0,)),
+            ((3.0, 4.0), (3.0, 4.0, 12.0)),
+            ((1.0, 2.0, 3.0), (4.0, 5.0, 6.0, 7.0)),
+            ((1.0, 2.0, 3.0, 4.0), (1.0, 2.0)),
+        ],
+        ids=[
+            '2d_equal_dims',
+            '1d_equal_dims',
+            '2d_to_3d',
+            '3d_to_4d',
+            '4d_to_2d',
+        ],
+    )
+    def test_distance_is_symmetric(
+        self,
+        first_coordinates: tuple[float, ...],
+        second_coordinates: tuple[float, ...],
+    ) -> None:
+        first = Point(first_coordinates)
+        second = Point(second_coordinates)
 
         assert first.distance_to(second) == second.distance_to(first)
 
-    def test_distance_pads_shorter_point_with_zero(self) -> None:
-        first = Point((3.0, 4.0))
-        second = Point((3.0, 4.0, 12.0))
+    @pytest.mark.parametrize(
+        ('first_coordinates', 'second_coordinates', 'expected_distance'),
+        [
+            ((-2.0,), (1.0,), 3.0),
+            ((-1.0, -2.0), (2.0, 2.0), math.sqrt(3**2 + 4**2)),
+            ((-1.0, 0.0, 2.0), (2.0, -2.0), math.sqrt(3**2 + 2**2 + 2**2)),
+            ((-1.0, -2.0), (-1.0, -2.0, 3.0), 3.0),
+        ],
+        ids=[
+            '1d_equal_dims',
+            '2d_equal_dims',
+            '3d_to_2d',
+            '2d_to_3d',
+        ],
+    )
+    def test_distance_with_negative_coordinates(
+        self,
+        first_coordinates: tuple[float, ...],
+        second_coordinates: tuple[float, ...],
+        expected_distance: float,
+    ) -> None:
+        first = Point(first_coordinates)
+        second = Point(second_coordinates)
 
-        assert first.distance_to(second) == 12.0
-        assert second.distance_to(first) == 12.0
+        assert first.distance_to(second) == expected_distance
 
-    def test_distance_with_negative_coordinates(self) -> None:
-        first = Point((-1.0, -2.0))
-        second = Point((2.0, 2.0))
-
-        assert first.distance_to(second) == math.sqrt(3**2 + 4**2)
