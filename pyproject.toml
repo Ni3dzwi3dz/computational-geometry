@@ -1,0 +1,20 @@
+[tool.poetry]
+name = "computational-geometry"
+version = "0.1.0"
+description = ""
+authors = ["Jan Sikorski <jan.sikorski@niedzwiedz.blog>"]
+readme = "README.md"
+packages = [{include = "computational_geometry"}]
+
+[tool.poetry.dependencies]
+python = "^3.14"
+
+[tool.poetry.group.dev.dependencies]
+pytest = "^8.0"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[build-system]
+requires = ["poetry-core"]
+build-backend = "poetry.core.masonry.api"
